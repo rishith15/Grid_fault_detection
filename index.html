@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GridEdge AI — Smart Grid Fault Detection</title>
+  <meta name="description" content="On-device smart grid fault detection using edge AI. Real-time MLP inference with TensorFlow.js — no cloud required."/>
+  <link rel="stylesheet" href="styles/main.css"/>
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  LOADING OVERLAY                                         ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<div id="loading-overlay">
+  <div class="loading-logo">⚡</div>
+  <div class="loading-title">GridEdge AI</div>
+  <div class="loading-sub" id="loading-sub">Loading TensorFlow.js runtime…</div>
+  <div class="loading-bar-wrap">
+    <div class="loading-bar" id="loading-bar"></div>
+  </div>
+  <div class="loading-status" id="loading-status">Initializing…</div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  APP                                                     ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<div id="app">
+
+  <!-- ── HEADER ──────────────────────────────────────────── -->
+  <header id="header">
+    <div class="header-brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <span class="brand-name">GridEdge AI</span>
+        <span class="brand-sub">Smart Grid Fault Detection · Edge Intelligence</span>
+      </div>
+    </div>
+
+    <div class="header-status">
+      <div class="status-chip">
+        <span class="status-dot" id="status-dot-main"></span>
+        <span id="status-text-main">Grid Normal</span>
+      </div>
+      <div class="status-chip">
+        <span style="font-size:10px;opacity:0.6">MODEL</span>
+        <span id="model-size-display" style="font-family:var(--font-mono);font-size:12px;color:var(--accent)">—</span>
+      </div>
+      <div class="status-chip" id="header-clock" style="font-family:var(--font-mono);">—</div>
+    </div>
+  </header>
+
+  <!-- ── MAIN GRID ────────────────────────────────────────── -->
+  <main id="main-grid">
+
+    <!-- ════ LEFT COLUMN ════ -->
+    <div class="col-left">
+
+      <!-- Fault Status -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Fault Classification</span>
+          <div class="model-badge">MLP · TF.js</div>
+        </div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;justify-content:center;">
+            <div class="fault-badge normal" id="fault-badge">
+              <span>✓</span><span>Normal</span>
+            </div>
+          </div>
+
+          <!-- Confidence bars -->
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Softmax Confidence</div>
+            <div class="confidence-row">
+              <span class="confidence-label">Normal</span>
+              <div class="confidence-track"><div class="confidence-fill" id="conf-fill-0"></div></div>
+              <span class="confidence-pct" id="conf-pct-0">—</span>
+            </div>
+            <div class="confidence-row">
+              <span class="confidence-label">Voltage Sag</span>
+              <div class="confidence-track"><div class="confidence-fill" id="conf-fill-1"></div></div>
+              <span class="confidence-pct" id="conf-pct-1">—</span>
+            </div>
+            <div class="confidence-row">
+              <span class="confidence-label">Overcurrent</span>
+              <div class="confidence-track"><div class="confidence-fill" id="conf-fill-2"></div></div>
+              <span class="confidence-pct" id="conf-pct-2">—</span>
+            </div>
+            <div class="confidence-row">
+              <span class="confidence-label">Earth Fault</span>
+              <div class="confidence-track"><div class="confidence-fill" id="conf-fill-3"></div></div>
+              <span class="confidence-pct" id="conf-pct-3">—</span>
+            </div>
+            <div class="confidence-row">
+              <span class="confidence-label">Harmonic Dist.</span>
+              <div class="confidence-track"><div class="confidence-fill" id="conf-fill-4"></div></div>
+              <span class="confidence-pct" id="conf-pct-4">—</span>
+            </div>
+            <div class="confidence-row">
+              <span class="confidence-label">Phase Imbalance</span>
+              <div class="confidence-track"><div class="confidence-fill" id="conf-fill-5"></div></div>
+              <span class="confidence-pct" id="conf-pct-5">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase Voltages -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Phase Voltages</span>
+          <span style="font-size:10px;color:var(--text-muted);">Vrms</span>
+        </div>
+        <div class="panel-body">
+          <div class="phase-bar-group">
+            <div class="phase-bar-row">
+              <span class="phase-label l1">L1</span>
+              <div class="phase-track"><div class="phase-fill l1" style="width:70%"></div></div>
+              <span class="phase-val" data-ph="l1">230.0 V</span>
+            </div>
+            <div class="phase-bar-row">
+              <span class="phase-label l2">L2</span>
+              <div class="phase-track"><div class="phase-fill l2" style="width:70%"></div></div>
+              <span class="phase-val" data-ph="l2">230.0 V</span>
+            </div>
+            <div class="phase-bar-row">
+              <span class="phase-label l3">L3</span>
+              <div class="phase-track"><div class="phase-fill l3" style="width:70%"></div></div>
+              <span class="phase-val" data-ph="l3">230.0 V</span>
+            </div>
+          </div>
+
+          <!-- Grid parameters -->
+          <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;">
+            <div class="metric-row"><span class="metric-key">Frequency</span><span class="metric-val" id="disp-freq">50.000 Hz</span></div>
+            <div class="metric-row"><span class="metric-key">THD</span><span class="metric-val" id="disp-thd">3.0 %</span></div>
+            <div class="metric-row"><span class="metric-key">V Imbalance</span><span class="metric-val" id="disp-vimb">0.1 %</span></div>
+            <div class="metric-row"><span class="metric-key">Power Factor</span><span class="metric-val" id="disp-pf">0.980</span></div>
+            <div class="metric-row" style="grid-column:1/-1"><span class="metric-key">Neutral Current</span><span class="metric-val" id="disp-ni">1.2 A</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Fault Injection Controls</span>
+        </div>
+        <div class="panel-body">
+          <div class="control-row">
+            <span class="control-label">Auto-inject faults</span>
+            <label class="toggle">
+              <input type="checkbox" id="ctrl-auto-fault" checked/>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Fault probability</span>
+            <input type="range" class="ctrl-slider" id="ctrl-fault-prob" min="1" max="50" value="5"/>
+            <span id="ctrl-fault-prob-val" style="font-family:var(--font-mono);font-size:11px;color:var(--accent);width:32px;text-align:right;">5%</span>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Force fault type</span>
+            <select class="ctrl-select" id="ctrl-force-fault">
+              <option value="none">— Select —</option>
+              <option value="voltage-sag">Voltage Sag</option>
+              <option value="overcurrent">Overcurrent</option>
+              <option value="earth-fault">Earth Fault</option>
+              <option value="harmonic">Harmonic Distortion</option>
+              <option value="imbalance">Phase Imbalance</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn btn-danger" id="ctrl-force-btn" style="flex:1;">⚡ Inject Fault</button>
+            <button class="btn" id="ctrl-export-btn" style="flex:1;">📥 Export Log</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /col-left -->
+
+    <!-- ════ CENTER COLUMN ════ -->
+    <div class="col-center">
+
+      <!-- Waveform -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">3-Phase Voltage Waveform</span>
+          <div style="display:flex;gap:12px;">
+            <span style="display:flex;align-items:center;gap:5px;font-size:10px;color:#ff6384;"><span style="width:10px;height:2px;background:#ff6384;display:inline-block;border-radius:2px;"></span>L1</span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:10px;color:#36a2eb;"><span style="width:10px;height:2px;background:#36a2eb;display:inline-block;border-radius:2px;"></span>L2</span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:10px;color:#ffce56;"><span style="width:10px;height:2px;background:#ffce56;display:inline-block;border-radius:2px;"></span>L3</span>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:10px;">
+          <canvas id="waveform-canvas" style="width:100%;height:180px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Grid topology -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Grid Topology Map</span>
+          <span style="font-size:10px;color:var(--text-muted);">Live fault propagation</span>
+        </div>
+        <div class="panel-body" style="padding:8px;">
+          <svg id="topology-svg" style="width:100%;height:210px;"></svg>
+        </div>
+      </div>
+
+      <!-- Anomaly Heatmap -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Anomaly Heatmap</span>
+          <span style="font-size:10px;color:var(--text-muted);">Rolling 30s · fault type by color</span>
+        </div>
+        <div class="panel-body" style="padding:10px;">
+          <canvas id="heatmap-canvas" width="600" height="70" style="width:100%;height:70px;"></canvas>
+          <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
+            <span style="font-size:10px;color:#00ff88;">■ Normal</span>
+            <span style="font-size:10px;color:#ffd600;">■ V.Sag</span>
+            <span style="font-size:10px;color:#ff3355;">■ Overcurrent</span>
+            <span style="font-size:10px;color:#ff6b2b;">■ Earth Fault</span>
+            <span style="font-size:10px;color:#4d9fff;">■ Harmonic</span>
+            <span style="font-size:10px;color:#b44dff;">■ Imbalance</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /col-center -->
+
+    <!-- ════ RIGHT COLUMN ════ -->
+    <div class="col-right">
+
+      <!-- Edge Performance Metrics -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Edge Performance</span>
+          <span style="font-size:9px;color:var(--text-muted);letter-spacing:0.5px;">ON-DEVICE · NO CLOUD</span>
+        </div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:14px;">
+
+          <!-- PES Ring -->
+          <div style="text-align:center;">
+            <div class="pes-ring-wrap">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(0,212,255,0.08)" stroke-width="10"/>
+                <circle id="pes-ring-circle" cx="60" cy="60" r="54" fill="none"
+                  stroke="#00ff88" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="339.3" stroke-dashoffset="339.3"
+                  style="transition:stroke-dashoffset 0.6s ease,stroke 0.6s ease"/>
+              </svg>
+              <div class="pes-value-overlay">
+                <span class="pes-number" id="pes-number">0</span>
+                <span class="pes-label-small">PES / 100</span>
+              </div>
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">Power Efficiency Score</div>
+          </div>
+
+          <!-- Metric rows -->
+          <div>
+            <div class="metric-row">
+              <span class="metric-key">⏱ Avg Latency</span>
+              <span class="metric-val good" id="met-avg-lat">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-key">P95 Latency</span>
+              <span class="metric-val" id="met-p95-lat">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-key">Throughput</span>
+              <span class="metric-val" id="met-throughput">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-key">Model Size</span>
+              <span class="metric-val good" id="met-model-size">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-key">Total Inferences</span>
+              <span class="metric-val" id="met-count">0</span>
+            </div>
+          </div>
+
+          <!-- Model info -->
+          <div style="background:rgba(0,60,120,0.2);border:1px solid rgba(0,120,255,0.15);border-radius:8px;padding:10px;">
+            <div style="font-size:10px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">Model Info</div>
+            <div class="metric-row"><span class="metric-key">Architecture</span><span class="metric-val" id="model-arch-display" style="font-size:11px;">—</span></div>
+            <div class="metric-row"><span class="metric-key">Backend</span><span class="metric-val">WebGL</span></div>
+            <div class="metric-row"><span class="metric-key">Classes</span><span class="metric-val">6</span></div>
+            <div class="metric-row"><span class="metric-key">Features</span><span class="metric-val">12</span></div>
+            <div class="metric-row"><span class="metric-key">Target Latency</span><span class="metric-val good">&lt;100ms</span></div>
+            <div class="metric-row"><span class="metric-key">Size Limit</span><span class="metric-val good">&lt;50MB</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Latency Sparkline -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Inference Latency History</span>
+          <span style="font-size:10px;color:var(--yellow);">— 100ms target</span>
+        </div>
+        <div class="panel-body" style="padding:10px;">
+          <canvas id="latency-spark" style="width:100%;height:70px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Fault Event Log -->
+      <div class="panel" style="flex:1;">
+        <div class="panel-header">
+          <span class="panel-title">Fault Event Log</span>
+          <button class="btn" id="ctrl-export-btn2" onclick="Logger.exportCSV()" style="padding:3px 10px;font-size:10px;">Export CSV</button>
+        </div>
+        <div class="panel-body" style="padding:10px;">
+          <div id="fault-log">
+            <div style="color:var(--text-muted);font-size:12px;padding:20px;text-align:center;">Awaiting model…</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /col-right -->
+
+  </main>
+</div><!-- /app -->
+
+<!-- TensorFlow.js loads first, then all app scripts run after it is ready -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js" onload="window._tfReady=true;window._tfReadyCb&&window._tfReadyCb()" onerror="document.getElementById('loading-status').textContent='ERROR: Could not load TensorFlow.js — check internet connection.'"></script>
+<script src="js/simulator.js"></script>
+<script src="js/model.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/logger.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/topology.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
